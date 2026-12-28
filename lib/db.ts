@@ -8,7 +8,11 @@ export function db(): Promise<Db> {
   if (!uri) return Promise.reject(new Error('MONGODB_URI is missing. Run "npm run setup" or add it to .env.local.'));
   g._heft ??= new MongoClient(uri, { serverSelectionTimeoutMS: 8000 }).connect().then(async c => {
     const d = c.db(process.env.MONGODB_DB || undefined);
-    await Promise.all([col(d, 'days').createIndex({ date: 1 }, { unique: true }), ...KINDS.map(k => col(d, k).createIndex({ id: 1 }, { unique: true }))]);
+    await Promise.all([
+      col(d, 'days').createIndex({ date: 1 }, { unique: true }),
+      col(d, 'login_attempts').createIndex({ key: 1 }, { unique: true }),
+      ...KINDS.map(k => col(d, k).createIndex({ id: 1 }, { unique: true })),
+    ]);
     return d;
   }).catch(e => { g._heft = undefined; throw e; });
   return g._heft;

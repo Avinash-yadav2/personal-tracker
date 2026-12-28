@@ -4,7 +4,7 @@ import { col, db } from '@/lib/db';
 const base = { httpOnly: true, sameSite: 'lax' as const, path: '/' };
 export const POST = route(async req => {
   if (!configured()) return fail('Set APP_PASSWORD and AUTH_SECRET first. Run "npm run setup".', 500);
-  const { password } = await req.json(), tries = col(await db(), 'meta'), now = Date.now(), slot = `login-${Math.floor(now / 900_000)}`;
+  const { password } = await req.json(), tries = col(await db(), 'login_attempts'), now = Date.now(), slot = `login-${Math.floor(now / 900_000)}`;
   // One owner, one counter: 10 attempts per 15 minutes for the whole app.
   const row = await tries.findOneAndUpdate({ key: slot }, { $inc: { n: 1 } }, { upsert: true, returnDocument: 'after' });
   if ((row?.n ?? 0) > 10) return fail('Too many attempts. Try again in 15 minutes.', 429);
