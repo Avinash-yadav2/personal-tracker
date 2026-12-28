@@ -1,0 +1,35 @@
+import type { Goal, Step, Track } from '../types.ts';
+
+const steps = (id: string, list: [string, string][]): Step[] => list.map(([title, how], i) => ({ id: `${id}-${i + 1}`, title, how, doneOn: '' }));
+export const TRACKS: Track[] = [
+  { id: 'speaking', name: 'Speaking', order: 1, why: 'Clear speech gets you interviews, clients and viva marks.', daily: 'Speak in English for 5 minutes, out loud, on one topic. Record it once a week.',
+    steps: steps('sp', [['Introduce yourself in 60 seconds', 'Name, what you do, one result, what you want next. Record it on day 1 and day 7 and compare.'], ['Remove filler words', 'Count your “um” and “like” in one recording. Replace each with a pause.'], ['Use Point, Reason, Example, Point', 'Answer 5 random questions in this order, one minute each.'], ['Explain your best project in 2 minutes', 'The problem, what you did, the result. No jargon.'], ['Prepare 5 STAR stories', 'Situation, Task, Action, Result. Cover a failure, a conflict, a deadline, a lead and a win.'], ['Do a 20-minute mock interview', 'With a friend or a camera. Fix only one thing afterwards.'], ['Speak first in a group once a week', 'In class or at work. One question or one opinion is enough.']]) },
+  { id: 'presence', name: 'Presence and confidence', order: 2, why: 'People read posture, eye contact and tidiness before your words.', daily: 'Stand tall, hold eye contact for a full sentence, and greet one person by name.',
+    steps: steps('pr', [['Fix your grooming routine', 'Haircut every 4 weeks, trimmed nails, clean shoes, simple face wash and sunscreen.'], ['Build a 7-piece wardrobe', 'Two shirts, two T-shirts, two trousers, one pair of clean shoes. Fit matters more than brand, so buy after gaining your first 3 kg.'], ['Correct desk posture', 'Screen at eye level, feet flat, stand up every 45 minutes.'], ['Start 10 small conversations', 'Shopkeeper, colleague, classmate. Ask one follow-up question each time.'], ['Learn to say no politely', '“I can’t take this up this week. I can do it on Monday.”'], ['Handle a hard talk', 'State the fact, the effect and your request. Practise it once aloud first.']]) },
+  { id: 'character', name: 'Discipline and mind', order: 3, why: 'The habits here are what keep the other goals running.', daily: 'Write tomorrow’s three tasks before bed. Read 10 pages.',
+    steps: steps('ch', [['Keep one promise to yourself for 14 days', 'Pick the smallest one, such as water after waking.'], ['Set two phone-free blocks', 'First 30 minutes after waking and last 45 minutes before bed.'], ['Do a weekly review', 'Sunday, 20 minutes: what worked, what slipped, one change.'], ['Read one full book', 'Atomic Habits or Deep Work are good starting points. Note 5 ideas you will use.'], ['Never miss twice', 'One missed day is normal. Plan the next one the same evening.']]) },
+  { id: 'web', name: 'Web development', order: 4, why: 'Your strongest skill to sell today.', daily: 'Ship one small improvement and commit it.',
+    steps: steps('wb', [['Finish your portfolio', 'Three projects, each with problem, solution, screenshots and a live link.'], ['Make one reusable business site template', 'Home, services, gallery, enquiry form. Cuts delivery to about 5 days.'], ['Learn TypeScript well', 'Convert one of your own projects.'], ['Speed: score 90+ on mobile', 'Test in PageSpeed Insights, compress images, remove unused scripts.'], ['Learn authentication and security basics', 'Hashed passwords, cookies, rate limits, validation.'], ['Write tests for one project', 'Five tests on the parts that would hurt if they broke.']]) },
+  { id: 'marketing', name: 'Digital marketing', order: 5, why: 'Turns a one-time website job into monthly income.', daily: 'Study one local business: what stops a customer from calling them?',
+    steps: steps('mk', [['Set up one Google Business Profile properly', 'Categories, hours, photos, services and review replies.'], ['Do a one-page SEO audit', 'Title, speed, mobile, location pages, three fixes in plain words.'], ['Run a small test campaign', 'Use a client budget or a very small amount of your own. Track enquiries, not likes.'], ['Build a monthly report template', 'Calls, enquiries, ranking changes and next month’s plan on one page.'], ['Turn one project into a case study', 'Before, what you did, after, with real numbers only.']]) },
+  { id: 'video', name: 'Video editing', order: 6, why: 'Quick to deliver, and clients need it every week.', daily: 'Recreate the first 3 seconds of one reel you liked.',
+    steps: steps('vd', [['Cut your showreel to 45 seconds', 'Best clip first. No long intro.'], ['Make caption and title presets', 'Three clean styles you can reuse.'], ['Learn sound', 'Clean voice, music under it, two or three effects only.'], ['Offer a monthly reel package', 'For example 8 reels with a fixed number of changes.'], ['Get delivery under 24 hours', 'Folder structure, templates and an export preset.']]) },
+];
+export const PROMPTS = ['Describe your day so far and one thing you would change.', 'Explain cloud computing to your grandmother.', 'Tell me about yourself.', 'Talk about a habit you are building and why.', 'Explain your last project to a shop owner.', 'Should students work while studying? Give one point with a reason.', 'Describe a hard problem you solved.', 'Convince a salon owner that they need a website.', 'What did you learn this week?', 'Describe your city to a foreign visitor.', 'Explain recursion without using code.', 'Where do you want to be in two years?', 'Talk about a mistake and what it taught you.', 'Give a 1-minute update as if in an office meeting.'];
+
+export const moneySteps = (id: string): Step[] => steps(id, [
+  ['Choose one offer', 'One service, one type of customer, one price. For example: a 5-page website for salons.'],
+  ['Prepare 3 samples', 'Use your real work first. Label practice pieces honestly as concepts.'],
+  ['List 30 local businesses', 'Name, number, website link and one specific problem you can fix.'],
+  ['Contact 5 a day, 4 days a week', 'Two lines: the problem you noticed and how you would fix it. No copy-paste blasts.'],
+  ['Follow up twice', 'After 3 days and after 7 days. Many replies come from follow-ups.'],
+  ['Take 50% before you start', 'Write down scope, price, date and number of changes.'],
+  ['Move 30% of every payment to savings', 'On the same day, into a separate account.'],
+  ['Ask for a review and one referral', 'On delivery day, while they are happy.'],
+  ['Sell a monthly plan', 'Updates, SEO or reels. Repeat income makes the target easier.'],
+]);
+export const GOALS = (today: string, deadline: string): Goal[] => [
+  { id: 'lakh', title: 'Save my first ₹1,00,000', kind: 'money', target: 100000, saved: 0, start: today, deadline, why: 'Proof that my skills can earn, and a safety cushion.', steps: moneySteps('lakh'), price: 8000, monthlySave: 3000, order: 1 },
+];
+export const CATEGORIES = ['Food outside', 'Groceries', 'Travel', 'Rent', 'Bills and recharge', 'College', 'Work tools', 'Health', 'Clothes', 'Family', 'Fun', 'Savings', 'Other'];
+export const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Family', 'Other'];
