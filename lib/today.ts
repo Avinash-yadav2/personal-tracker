@@ -1,10 +1,10 @@
-import type { AppState, Area, CalEvent } from './types.ts';
+import type { AppState, Area, CalEvent, PlanKind } from './types.ts';
 import { addDays, addMonths, clock, diffDays, mins, parse, toTime, weekday } from './date.ts';
 import { currentWeight, dayOf, menuFor, sumMeals, targets, weights, workoutFor } from './health.ts';
 import { examPlan, examSeason, studied, upcomingExams } from './study.ts';
 import { DAY_NAMES } from './seed/training.ts';
 
-export interface Entry { id: string; time: string; title: string; sub: string; area: Area | 'work' | 'event'; done: boolean; kind: 'meal' | 'train' | 'study' | 'habit' | 'event' | 'work'; ref?: string; remind: boolean; minutes: number }
+export interface Entry { id: string; time: string; title: string; sub: string; area: Area | 'work' | 'event'; done: boolean; kind: PlanKind; ref?: string; remind: boolean; minutes: number; foods?: { id: string; qty: number }[] }
 
 export function eventsOn(events: CalEvent[], date: string) {
   return events.filter(e => {
@@ -32,7 +32,7 @@ export function timeline(s: AppState, date: string, today: string): Entry[] {
   const menu = menuFor(s, date, targets(p, s.days, date).kcal);
   for (const slot of menu?.slots ?? []) {
     if (!slot.items.length && !log.meals.some(m => m.slot === slot.id)) continue;
-    out.push({ id: 'meal-' + slot.id, kind: 'meal', ref: slot.id, area: 'eat', time: p.mealTimes[slot.id], title: slot.label, sub: slot.items.map(i => `${i.qty === 1 ? '' : i.qty + ' '}${i.food.name.toLowerCase()}`).join(', '), done: log.meals.some(m => m.slot === slot.id), remind: true, minutes: 20 });
+    out.push({ id: 'meal-' + slot.id, kind: 'meal', ref: slot.id, area: 'eat', time: p.mealTimes[slot.id], title: slot.label, sub: slot.items.map(i => `${i.qty === 1 ? '' : i.qty + ' '}${i.food.name.toLowerCase()}`).join(', '), done: log.meals.some(m => m.slot === slot.id), remind: true, minutes: 20, foods: slot.items.map(i => ({ id: i.food.id, qty: i.qty })) });
   }
   const events = allEvents(s, date), sitting = events.some(e => e.type === 'exam');
   const w = workoutFor(s, date, exam);
@@ -46,16 +46,27 @@ export function timeline(s: AppState, date: string, today: string): Entry[] {
   if (p.workDays.includes(weekday(date)) && !sitting && !events.some(e => e.type === 'holiday')) out.push({ id: 'work', kind: 'work', area: 'work', time: p.workStart, title: 'Work', sub: `Until ${clock(p.workEnd)}`, done: false, remind: false, minutes: mins(p.workEnd) - mins(p.workStart) });
   for (const h of s.habits) if (h.days.includes(weekday(date))) out.push({ id: h.id, kind: 'habit', area: h.area, time: h.time, title: h.title, sub: '', done: log.done.includes(h.id), remind: h.remind, minutes: h.minutes });
   for (const e of events) out.push({ id: 'ev-' + e.id, kind: 'event', ref: e.id, area: 'event', time: e.time, title: e.title, sub: e.note, done: log.done.includes('ev-' + e.id), remind: !!e.time, minutes: e.endTime && e.time ? Math.max(15, mins(e.endTime) - mins(e.time)) : 30 });
-  return out.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const entries = log.plan === null ? out : log.plan.map(item => {
+    const sub = item.kind === 'meal' ? (item.foods ?? []).flatMap(({ id, qty }) => {
+      const food = s.foods.find(f => f.id === id);
+      return food ? [`${qty === 1 ? '' : qty + ' '}${food.name.toLowerCase()}`] : [];
+    }).join(', ') : item.sub;
+    const done = item.kind === 'meal' ? log.meals.some(m => m.slot === item.ref)
+      : item.kind === 'study' ? log.done.includes(item.id) || studied(s, date) >= item.minutes * 0.8
+      : item.kind === 'train' ? log.done.includes(item.id) || w.list.filter(e => log.sets[e.id]?.length).length >= Math.ceil(w.list.length * 0.6)
+      : log.done.includes(item.id);
+    return { ...item, sub, done };
+  });
+  return entries.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 }
 
 export function scores(s: AppState, date: string, today: string) {
   const log = dayOf(s.days, date), t = targets(s.profile, s.days, date), eaten = sumMeals(log.meals), tl = timeline(s, date, today);
   const eat = Math.min(1, eaten.kcal / t.kcal) * 0.7 + Math.min(1, eaten.protein / t.protein) * 0.3;
   const one = (kind: string) => { const x = tl.find(e => e.kind === kind); return x ? +x.done : null; };
-  const st = tl.find(e => e.kind === 'study')!;
-  const study = st.done ? 1 : Math.min(1, studied(s, date) / st.minutes);
-  const train = one('train') ?? (log.done.includes('walk') ? 1 : 0);
+  const st = tl.find(e => e.kind === 'study');
+  const study = !st || st.done ? 1 : Math.min(1, studied(s, date) / st.minutes);
+  const train = one('train') ?? (tl.some(e => e.id === 'walk') ? (log.done.includes('walk') ? 1 : 0) : 1);
   const hs = tl.filter(e => e.kind === 'habit' && e.id !== 'walk');
   const habits = hs.length ? hs.filter(e => e.done).length / hs.length : 0;
   return { eat, train, study, habits, total: eat * 0.35 + train * 0.2 + study * 0.25 + habits * 0.2 };
@@ -96,7 +107,7 @@ export function coach(s: AppState, today: string, now: number): Advice[] {
   const goal = s.goals.find(g => g.kind === 'money' && g.saved < g.target), next = goal?.steps.find(x => !x.doneOn);
   if (goal && next && !examSeason(s.subjects, today)) out.push({ tone: 'act', title: next.title, text: `Next step for “${goal.title}”. ${next.how}`, href: '/goals' });
   const block = planOf(s, today).days.find(d => d.date === today)?.blocks[0];
-  if (block && !studied(s, today)) out.push({ tone: 'act', title: `Tonight: ${block.code}`, text: `${block.title}, ${block.minutes} minutes. Phone in another room.`, href: `/study/${block.subjectId}` });
+  if (block && timeline(s, today, today).some(e => e.kind === 'study') && !studied(s, today)) out.push({ tone: 'act', title: `Tonight: ${block.code}`, text: `${block.title}, ${block.minutes} minutes. Phone in another room.`, href: `/study/${block.subjectId}` });
   if (!out.length) out.push({ tone: 'good', title: 'You are on track', text: 'Follow the list below in order.', href: '/' });
   return out;
 }

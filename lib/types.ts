@@ -18,11 +18,17 @@ export interface SetLog { r: number; w: number }
 export interface Day {
   date: string; meals: Meal[]; water: number;
   sleep: number | null; weight: number | null; waist: number | null; chest: number | null; arm: number | null; thigh: number | null;
-  mood: number | null; note: string; done: string[]; sets: Record<string, SetLog[]>;
+  mood: number | null; note: string; done: string[]; sets: Record<string, SetLog[]>; plan: PlanEntry[] | null;
 }
 export interface Food { id: string; name: string; unit: string; kcal: number; protein: number; carbs: number; fat: number; cost: number; veg: boolean; free: boolean }
 export interface Menu { id: string; name: string; veg: boolean; order: number; slots: Record<Slot, [string, number][]> }
 export interface Habit { id: string; title: string; area: Area; time: string; days: number[]; minutes: number; remind: boolean }
+export type PlanKind = 'meal' | 'train' | 'study' | 'habit' | 'event' | 'work' | 'custom';
+export interface PlanFood { id: string; qty: number }
+export interface PlanEntry {
+  id: string; time: string; title: string; sub: string; area: Area | 'work' | 'event';
+  kind: PlanKind; ref?: string; minutes: number; remind: boolean; foods?: PlanFood[];
+}
 export type EventType = 'event' | 'exam' | 'college' | 'work' | 'health' | 'holiday';
 export interface CalEvent { id: string; title: string; date: string; time: string; endTime: string; type: EventType; note: string; repeat: 'none' | 'weekly' | 'monthly' | 'yearly' }
 export interface Expense { id: string; date: string; amount: number; category: string; note: string; type: 'expense' | 'income'; fixed: boolean }

@@ -1,11 +1,12 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AppState, Day, Items, Kind, Meal, Profile, SetLog } from './types';
+import type { AppState, Day, Items, Kind, Meal, PlanEntry, Profile, SetLog } from './types';
 import { iso } from './date';
 import { emptyDay } from './health';
 
 type DayOp = { op: 'water'; value: number } | { op: 'field'; value: { key: keyof Day; val: number | string | null } } | { op: 'done'; value: { id: string; on: boolean } }
-  | { op: 'addMeals'; value: Meal[] } | { op: 'removeMeals'; value: string[] } | { op: 'sets'; value: { id: string; sets: SetLog[] } };
+  | { op: 'addMeals'; value: Meal[] } | { op: 'removeMeals'; value: string[] } | { op: 'sets'; value: { id: string; sets: SetLog[] } }
+  | { op: 'plan'; value: PlanEntry[] | null };
 export interface Toast { id: number; text: string; undo?: () => void; bad?: boolean }
 interface Store {
   s: AppState; today: string; now: number;
@@ -38,6 +39,7 @@ export function applyDay(d: Day, c: DayOp): Day {
     case 'addMeals': return { ...d, meals: [...d.meals, ...c.value] };
     case 'removeMeals': return { ...d, meals: d.meals.filter(m => !c.value.includes(m.id)) };
     case 'sets': return { ...d, sets: { ...d.sets, [c.value.id]: c.value.sets } };
+    case 'plan': return { ...d, plan: c.value };
   }
 }
 export function StoreProvider({ children, fallback }: { children: ReactNode; fallback: (error: string | null, retry: () => void) => ReactNode }) {

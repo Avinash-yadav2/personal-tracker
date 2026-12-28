@@ -1,5 +1,5 @@
 import { fail, ok, route } from '@/lib/api';
-import { BadInput, DAY_FIELDS, isDate, MEALS, num, okId, PROFILE, SETS, shaped, SHAPES } from '@/lib/clean';
+import { BadInput, DAY_FIELDS, isDate, MEALS, num, okId, PLAN_ITEMS, PROFILE, SETS, shaped, SHAPES } from '@/lib/clean';
 import { col, db, KINDS, seed } from '@/lib/db';
 import { seedItems } from '@/lib/seed';
 import type { Kind } from '@/lib/types';
@@ -18,6 +18,7 @@ export const POST = route(async req => {
   const lists = KINDS.map(k => [k, rows(state[k], k).map(x => shaped(SHAPES[k], x))] as const);
   const days = rows(state.days, 'days').filter(x => isDate(x.date)).map(x => ({
     date: x.date, water: num(0, 20000)(x.water), meals: MEALS(x.meals), done: (Array.isArray(x.done) ? x.done : []).filter(okId),
+    plan: x.plan === undefined || x.plan === null ? null : PLAN_ITEMS(x.plan),
     sets: Object.fromEntries(Object.entries(x.sets ?? {}).filter(([k]) => okId(k)).map(([k, v]) => [k, SETS(v)])),
     ...Object.fromEntries(Object.entries(DAY_FIELDS).map(([k, r]) => [k, r(x[k])])),
   }));

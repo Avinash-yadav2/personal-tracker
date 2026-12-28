@@ -1,5 +1,5 @@
 import { fail, ok, route } from '@/lib/api';
-import { DAY_FIELDS, isDate, MEALS, num, okId, SETS } from '@/lib/clean';
+import { DAY_FIELDS, isDate, MEALS, num, okId, PLAN_ITEMS, SETS } from '@/lib/clean';
 import { col, db } from '@/lib/db';
 /* One small change per request, so quick taps never overwrite each other. */
 export const POST = route(async req => {
@@ -13,6 +13,7 @@ export const POST = route(async req => {
   else if (op === 'addMeals') update = { $push: { meals: { $each: MEALS(value) } } };
   else if (op === 'removeMeals' && Array.isArray(value)) update = { $pull: { meals: { id: { $in: value.filter(okId) } } } };
   else if (op === 'sets' && okId(value?.id)) update = { $set: { [`sets.${value.id}`]: SETS(value.sets) } };
+  else if (op === 'plan' && (value === null || Array.isArray(value))) update = value === null ? { $unset: { plan: '' } } : { $set: { plan: PLAN_ITEMS(value) } };
   if (!update) return fail('Unknown change');
   await days.updateOne({ date }, update as object, { upsert: true });
   return ok();

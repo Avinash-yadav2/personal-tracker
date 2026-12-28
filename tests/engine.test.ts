@@ -5,7 +5,8 @@ import { emptyDay, menuFor, targets, trend, workoutFor } from '../lib/health.ts'
 import { examPlan, needInExam } from '../lib/study.ts';
 import { addDays, addMonths, diffDays, range, weekday, weekStart } from '../lib/date.ts';
 import { coach, eventsOn, goalMath, scores, streak, timeline } from '../lib/today.ts';
-import type { AppState } from '../lib/types.ts';
+import type { AppState, PlanEntry } from '../lib/types.ts';
+import { PLAN_ITEMS } from '../lib/clean.ts';
 
 const T = '2026-12-28';
 const state = (): AppState => ({ profile: defaultProfile(T), days: [], ...structuredClone(seedItems(T)) });
@@ -69,6 +70,31 @@ test('timeline, coach, scores and streak work on an empty and a full day', () =>
   assert.equal(scores(s, T, T).total, 0); assert.equal(streak(s, T), 0);
   s.days = [{ ...emptyDay(T), done: timeline(s, T, T).map(e => e.id) }];
   assert.ok(scores(s, T, T).total > 0.6); assert.equal(streak(s, T), 1);
+});
+test('a saved daily plan replaces suggestions only for that date and uses its meal foods', () => {
+  const s = state();
+  const plan: PlanEntry[] = [
+    { id: 'my-breakfast', kind: 'meal', ref: 'breakfast', area: 'eat', time: '09:00', title: 'My breakfast', sub: '', remind: true, minutes: 20, foods: [{ id: 'banana', qty: 2 }] },
+    { id: 'my-task', kind: 'custom', area: 'grow', time: '10:00', title: 'My task', sub: 'Only this date', remind: false, minutes: 15 },
+  ];
+  s.days = [{ ...emptyDay(T), plan, done: ['my-task'] }];
+  const custom = timeline(s, T, T);
+  assert.deepEqual(custom.map(e => e.id), ['my-breakfast', 'my-task']);
+  assert.equal(custom[0].sub, '2 banana');
+  assert.equal(custom[1].done, true);
+  assert.ok(timeline(s, addDays(T, 1), T).some(e => e.id === 'meal-early'));
+  s.days[0].plan = [];
+  assert.deepEqual(timeline(s, T, T), []);
+  assert.doesNotThrow(() => scores(s, T, T));
+});
+test('daily plan input is shaped and duplicate item IDs are rejected', () => {
+  const [item] = PLAN_ITEMS([{ id: 'my-task', kind: 'custom', area: 'grow', time: '09:00', title: '  Read  ', sub: '', minutes: 20, remind: true, extra: 'ignored' }]);
+  assert.equal(item.title, 'Read');
+  assert.ok(!Object.hasOwn(item, 'extra'));
+  assert.throws(() => PLAN_ITEMS([
+    { id: 'same', kind: 'custom', area: 'grow', title: 'One' },
+    { id: 'same', kind: 'custom', area: 'grow', title: 'Two' },
+  ]));
 });
 test('marks and money maths', () => {
   const s = state();

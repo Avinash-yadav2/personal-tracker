@@ -2,7 +2,7 @@ import type { AppState, Day, Exercise, Food, Meal, Menu, Profile, Slot } from '.
 import { addDays, diffDays, weekday, weekStart } from './date.ts';
 import { SLOTS } from './seed/food.ts';
 
-export const emptyDay = (date: string): Day => ({ date, meals: [], water: 0, sleep: null, weight: null, waist: null, chest: null, arm: null, thigh: null, mood: null, note: '', done: [], sets: {} });
+export const emptyDay = (date: string): Day => ({ date, meals: [], water: 0, sleep: null, weight: null, waist: null, chest: null, arm: null, thigh: null, mood: null, note: '', done: [], sets: {}, plan: null });
 export const dayOf = (days: Day[], date: string): Day => ({ ...emptyDay(date), ...days.find(d => d.date === date) });
 export const weights = (days: Day[], upTo = '9999') => days.filter(d => d.weight && d.date <= upTo).map(d => ({ date: d.date, kg: d.weight as number })).sort((a, b) => a.date.localeCompare(b.date));
 export const currentWeight = (p: Profile, days: Day[], upTo?: string) => weights(days, upTo).at(-1)?.kg ?? p.startWeight;

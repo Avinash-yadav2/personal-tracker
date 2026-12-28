@@ -49,5 +49,18 @@ export const PROFILE: Record<string, Rule> = {
 };
 const meal = { id, slot: pick(...SLOT_IDS), foodId: str(60), name: need(80, 'Food'), qty: num(0, 50, 1), kcal: num(0, 10000), protein: num(0, 1000), carbs: num(0, 2000), fat: num(0, 1000), cost: num(0, 10000) };
 export const MEALS = list(meal, 40);
+const planFood = { id, qty: num(0.25, 20, 1) };
+const planEntry = {
+  id, kind: pick('meal', 'train', 'study', 'habit', 'event', 'work', 'custom'), title: need(120, 'Plan item'),
+  time, sub: str(300), area: pick('eat', 'train', 'study', 'money', 'grow', 'work', 'event'),
+  ref: str(60), minutes: num(0, 900), remind: bool, foods: list(planFood, 40),
+};
+export const PLAN_ITEMS = (v: unknown) => {
+  if (!Array.isArray(v) || v.length > 100) return bad('The daily plan must have 100 items or fewer');
+  const items = v.map(x => shaped(planEntry, x));
+  if (new Set(items.map(x => x.id)).size !== items.length) return bad('Daily plan items must have unique IDs');
+  if (items.some(x => x.kind === 'meal' && !SLOT_IDS.includes(String(x.ref)))) return bad('Meal plan items need a valid meal slot');
+  return items;
+};
 export const SETS = list({ r: num(0, 1000), w: num(0, 500) }, 12);
 export const DAY_FIELDS: Record<string, Rule> = { sleep: num(0, 16, null), weight: num(30, 250, null), waist: num(40, 200, null), chest: num(50, 200, null), arm: num(15, 80, null), thigh: num(25, 120, null), mood: num(1, 5, null), note: str(4000) };

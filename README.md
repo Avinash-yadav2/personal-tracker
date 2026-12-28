@@ -33,6 +33,7 @@ If you used the old Logbook with the same MongoDB cluster: Profile > Look and da
 
 | When | Do this |
 | --- | --- |
+| Daily plan | On Home, tap the pencil beside Your plan to add, edit or delete items for that date. Restore suggested plan to undo the date’s customization |
 | Morning | Today: tick water and first snack. Three times a week, tap Log weight |
 | Meals | Tick the meal if you ate the plan. Tap its name to change amounts |
 | Evening | Body > Training: type your reps. Study: start the timer |

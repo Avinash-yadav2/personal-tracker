@@ -19,7 +19,13 @@ export function DayNav({ date, onChange, maxToday }: { date: string; onChange: (
 /** Log one meal: starts from the plan, change amounts or add any food. */
 export function MealSheet({ date, slot, onClose }: { date: string; slot: Slot; onClose: () => void }) {
   const { s, day, say } = useStore(), { edit } = useEditor(), log = dayOf(s.days, date);
-  const logged = log.meals.filter(m => m.slot === slot), planned = useMemo(() => menuFor(s, date, targets(s.profile, s.days, date).kcal)?.slots.find(x => x.id === slot)?.items ?? [], []); // eslint-disable-line react-hooks/exhaustive-deps
+  const logged = log.meals.filter(m => m.slot === slot), planned = useMemo(() => {
+    if (log.plan !== null) {
+      const custom = log.plan.find(item => item.kind === 'meal' && item.ref === slot);
+      return (custom?.foods ?? []).flatMap(({ id, qty }) => { const food = s.foods.find(x => x.id === id); return food ? [{ food, qty }] : []; });
+    }
+    return menuFor(s, date, targets(s.profile, s.days, date).kcal)?.slots.find(x => x.id === slot)?.items ?? [];
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [items, setItems] = useState<{ food: Food; qty: number }[]>(logged.length ? logged.map(m => {
     // Keep logged numbers even if the food was edited or deleted later.
     const known = s.foods.find(f => f.id === m.foodId), q = m.qty || 1;
